@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+*.egg-info/
+
+# Data / large artifacts (never commit trajectories or datasets)
+*.extxyz
+*.xyz
+*.lammpstrj
+*.dump
+*.npz
+*.npy
+
+# Outputs
+*.png
+*.pdf
+*.csv
+out/
+figures/
