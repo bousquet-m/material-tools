@@ -3,7 +3,7 @@
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories produced. 
 
-I made many of these tools throughout the course of my PhD and finally got around to generalizing them for others to use
+I made many of these tools throughout the course of my PhD and finally got around to generalizing them for others to use. More tools will probably be added as I do more things. 
 
 I have packaged the tools in two ways. The main branch has every tool in a stand-alone command line program, while the lib branch ships the some tools as
 importable functions for notebooks and scripts:
@@ -122,10 +122,10 @@ python ml/mace/energy_parity.py --input validation.extxyz --ref-label DFT --pred
 
 ## Provenance
 
-Each tool was packaged from an existing working script and **regression-checked
-against that original** on real data before being committed — converters and
+Each tool was generalized from an existing working script and **regression-checked
+against that original** on real data from my papers before being committed. Converters and
 dataset utilities reproduce their originals byte-for-byte, and the numerical
 tools match to floating-point precision. Where packaging required a genuine
 change (de-hardcoding element maps, refusing tilted cells, removing a
-bin-edge rounding artifact in the k-space sum), it is called out in the tool's
-docstring and in the commit that introduced it.
+bin-edge rounding artifact in the k-space sum), it is noted in the tool's
+documentation. 
