@@ -22,11 +22,13 @@ Assumptions / hardcoded defaults (all are arguments):
   - cm_set 'ion', normalization 'kn' defaults for the rigorous interference.
 """
 import numpy as np
+# numpy>=2 renamed trapz -> trapezoid; stay compatible with both.
+_trapz = getattr(np, "trapezoid", np.trapz)
 from ase.data import atomic_numbers
 from ase.io import iread
 
 from gofr import compute_gofr, collect_files, detect_species
-from structure_factor import compute_ft
+from structure_factor import _combine, cromer_mann, partial_sk_from_gr
 
 
 def inverse_ft_Gr(r, k, k_ik, lorch=True):
@@ -36,7 +38,7 @@ def inverse_ft_Gr(r, k, k_ik, lorch=True):
     for i, rv in enumerate(r):
         if rv == 0:
             continue
-        G[i] = (2.0 / np.pi) * np.trapz(k_ik * np.sin(k * rv) * window, x=k)
+        G[i] = (2.0 / np.pi) * _trapz(k_ik * np.sin(k * rv) * window, x=k)
     return G
 
 
@@ -80,10 +82,14 @@ def analyze(path, species, cell=None, pattern="*.xyz", r_max=7.0, nbins=200, sam
                      sample=sample, taper=False, pattern=pattern)
     r = g["r"]
 
+    # k*i(k) from the partials computed ABOVE (no second g(r) pass); same maths
+    # as structure_factor.compute_ft.
     k = np.linspace(kmin, kmax, nk)
-    k_ft, kik = compute_ft(path, species, cell, pattern, r_max, nbins, sample, k,
-                           lorch, normalization, cm_set)
-    G_rig = inverse_ft_Gr(r, k_ft, kik, lorch)
+    sk = {pair: partial_sk_from_gr(r, mean, rho0, k, lorch)
+          for pair, (mean, _) in g["partials"].items()}
+    f = {s: cromer_mann(s, k, cm_set) for s in species}
+    kik = k * _combine(sk, species, conc, f, normalization)
+    G_rig = inverse_ft_Gr(r, k, kik, lorch)
     T_rig = G_rig + 4.0 * np.pi * r * rho0
     G_pa, T_pa = point_atom_Gr(r, g["partials"], species, conc, rho0)
     return {"r": r, "G_rig": G_rig, "T_rig": T_rig, "G_pa": G_pa, "T_pa": T_pa}

@@ -67,7 +67,7 @@ def frame_angles(atoms, bridge, vertex, cutoff):
         a, b = int(i_idx[k]), int(j_idx[k])
         if sym[a] == vertex and sym[b] == bridge:
             vertex_bridges[a].add(b)
-        elif sym[a] == bridge and sym[b] == vertex:
+        if sym[a] == bridge and sym[b] == vertex:
             bridge_vertices[a].append((b, D[k]))
 
     corner, edge = [], []
@@ -119,6 +119,11 @@ def _mean_std(curves):
 def compute_adf(path, bridge, vertex, cell=None, cutoff=2.5, bins=60,
                 angle_range=(60.0, 180.0), sample=1, pattern="*.xyz"):
     """Corner/edge ADF for one dataset. Returns {'x', 'corner':(mean,std), 'edge':(mean,std)}."""
+    if bridge == vertex:
+        raise ValueError(
+            f"bridge and vertex must be different species (got both = {bridge!r}); "
+            "corner- vs edge-sharing counts shared BRIDGE atoms between two VERTEX "
+            "atoms, which is meaningless for a single element.")
     files = collect_files(path, pattern)
     x = None
     cs, es = [], []

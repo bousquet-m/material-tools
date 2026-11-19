@@ -30,6 +30,8 @@ Assumptions / hardcoded defaults (all are arguments):
     land at bin centers (avoids a float bin-edge split; see cli notes).
 """
 import numpy as np
+# numpy>=2 renamed trapz -> trapezoid; stay compatible with both.
+_trapz = getattr(np, "trapezoid", np.trapz)
 from ase.io import iread
 
 from gofr import compute_gofr, collect_files, detect_species
@@ -71,7 +73,7 @@ def partial_sk_from_gr(r, g, rho0, k_values, lorch=True):
         if k == 0:
             s_k[i] = 1.0
             continue
-        s_k[i] = 1.0 + (4.0 * np.pi * rho0 / k) * np.trapz(r * (g - 1.0) * np.sin(k * r) * window, x=r)
+        s_k[i] = 1.0 + (4.0 * np.pi * rho0 / k) * _trapz(r * (g - 1.0) * np.sin(k * r) * window, x=r)
     return s_k
 
 

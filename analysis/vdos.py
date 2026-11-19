@@ -15,6 +15,8 @@ Assumptions / hardcoded defaults (all are arguments):
     partials are rescaled by norm_species/norm_total.
   - sigma is the Gaussian smoothing width in cm^-1.
 """
+import warnings
+
 import numpy as np
 from ase.io import iread
 
@@ -67,8 +69,17 @@ def read_positions(path):
 
 
 def compute_vdos(path, species=None, dt=40.0, sigma=10.0, pattern="*.xyz"):
-    """Total + per-species smoothed VDOS for one dataset. Returns (freq, {name: vdos})."""
+    """Total + per-species smoothed VDOS for one dataset. Returns (freq, {name: vdos}).
+
+    VDOS needs one continuous trajectory, so only the first matched file is used;
+    extra matches are warned about rather than silently dropped.
+    """
     files = collect_files(path, pattern)
+    if len(files) > 1:
+        warnings.warn(
+            f"{path}: {len(files)} files matched; VDOS needs a single continuous "
+            f"trajectory -- using only {files[0].name} and ignoring "
+            f"{len(files) - 1} other(s).", stacklevel=2)
     pos, sym = read_positions(files[0])
     if species is None:
         species = sorted(set(sym))
