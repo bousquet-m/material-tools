@@ -3,9 +3,9 @@
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories produced. 
 
-I amde many of these tools throught the course of my PhD and finally got around to generalizaing them for others to use
+I made many of these tools throughout the course of my PhD and finally got around to generalizing them for others to use
 
-I have packaged the tools in two ways. The main branch has every tool in a stand-alone command line progream, while the lib branch ships the some tools as
+I have packaged the tools in two ways. The main branch has every tool in a stand-alone command line program, while the lib branch ships the some tools as
 importable functions for notebooks and scripts:
 
 ```bash
