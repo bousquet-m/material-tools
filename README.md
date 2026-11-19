@@ -1,4 +1,4 @@
-# mlip-analysis
+# materials-tools
 
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories produced. 
