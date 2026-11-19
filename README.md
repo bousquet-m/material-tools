@@ -4,7 +4,7 @@ Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories they produce.
 
 **This branch exposes every tool as importable functions**, for use in notebooks
-and your own scripts. The `cli` branch ships the same tools as command-line
+and your own scripts. The `main` branch (the default) ships the same tools as command-line
 programs.
 
 Every function takes its inputs as arguments — no hardcoded paths, no hardcoded

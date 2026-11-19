@@ -9,7 +9,7 @@ analyzing the trajectories they produce. Every tool was **packaged from an
 existing working research script** and regression-checked against that original.
 
 This branch (`lib`) exposes each tool as **importable functions**, for notebooks
-and scripts. The `cli` branch has the identical tools as argparse command-line
+and scripts. The `main` branch (the default) has the identical tools as argparse command-line
 programs. The two are maintained in parallel — a change to one usually needs the
 same change to the other.
 
@@ -30,7 +30,7 @@ same change to the other.
    `Assumptions / hardcoded defaults` block in its docstring. If you add or
    change an approximation (a cutoff, a window, a normalization), say so there
    and in the commit message.
-5. **Mirror changes to the `cli` branch** and keep function names/signatures in
+5. **Mirror changes to the `main` branch** and keep function names/signatures in
    step where practical.
 
 ## Environment and importing
