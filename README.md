@@ -1,10 +1,18 @@
-# mlip-analysis — `cli` branch
+# mlip-analysis
 
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories they produce.
 
-**This branch exposes every tool as a command-line program** (argparse). The
-`lib` branch ships the same tools as importable functions for notebooks/scripts.
+**This branch (`main`, the default) exposes every tool as a command-line
+program** (argparse). The **`lib`** branch ships the identical tools as
+importable functions for notebooks and scripts:
+
+```bash
+git checkout lib    # from gofr import run; run({"run": "traj.xyz"}, cell=(10,)*3)
+```
+
+The two branches are maintained in parallel — a change to one usually needs the
+same change to the other.
 
 Every tool takes its inputs as arguments — no hardcoded paths, no hardcoded
 elements. Species are read from the structure wherever the file format carries

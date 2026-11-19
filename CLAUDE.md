@@ -1,4 +1,4 @@
-# CLAUDE.md — `cli` branch
+# CLAUDE.md
 
 Guidance for an AI agent working in this repository.
 
@@ -8,10 +8,10 @@ Tools for building/validating machine-learned interatomic potentials (MLIPs) and
 analyzing the trajectories they produce. Every tool was **packaged from an
 existing working research script** and regression-checked against that original.
 
-This branch (`cli`) exposes each tool as an **argparse command-line program**.
-The `lib` branch has the identical tools as importable functions. The two are
-maintained in parallel — a change to one usually needs the same change to the
-other.
+This branch (`main`, the default) exposes each tool as an **argparse
+command-line program**. The `lib` branch has the identical tools as importable
+functions. The two are maintained in parallel — a change to one usually needs
+the same change to the other.
 
 ## Ground rules for changing anything here
 
