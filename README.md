@@ -1,33 +1,122 @@
-# mlip-analysis
+# mlip-analysis — `cli` branch
 
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories they produce.
 
-## Groups
+**This branch exposes every tool as a command-line program** (argparse). The
+`lib` branch ships the same tools as importable functions for notebooks/scripts.
 
-- **`ml/`** — MLIP training/active-learning support: dataset curation, descriptor
-  and active-learning diagnostics, format conversion, train/test splitting.
-- **`analysis/`** — general, reusable structural and spectroscopic analysis
-  (radial distribution g(r), angular distributions, structure factor, density
-  profiles, DOS, energy parity, ...). Every tool takes its inputs as arguments —
-  no hardcoded paths or system assumptions.
+Every tool takes its inputs as arguments — no hardcoded paths, no hardcoded
+elements. Species are read from the structure wherever the file format carries
+them. System-specific one-off scripts and paper-figure generators are
+deliberately **not** in this repo.
 
-System-specific one-off scripts and paper-figure generators are intentionally
-**not** included here.
+## Requirements
 
-## Branches
-
-Two parallel interfaces to the same tools:
-
-- **`cli`** — each tool is an argparse command run from the shell, e.g.
-  `python analysis/energy_parity.py --input test.extxyz`.
-- **`lib`** — each tool exposes importable functions for use in notebooks/scripts.
-
-Pick the branch whose interface you want.
+Python 3, `numpy`, `ase`, `matplotlib`; `scipy` for `analysis/dos.py`.
+Most tools read anything ASE can read (`.xyz`, `.extxyz`, LAMMPS dumps).
 
 ## Conventions
 
-- One script per tool; it computes **and** plots in a single run (`--no-plot`
-  suppresses the figure and just writes the data).
-- Inputs are passed explicitly; nothing is hardcoded to a machine or a system.
-- Species are read from the structure unless a tool needs a fixed pair.
+- One script per tool; it computes **and** plots in a single run. `--no-plot`
+  skips the figure, `--save-fig` writes a PNG instead of showing it.
+- Numeric output is a whitespace-delimited **`.dat`** with one `#` header line
+  and numeric columns first, so `np.loadtxt(..., usecols=...)` just works.
+- Datasets are given as `--input LABEL=PATH` (repeatable) so several can be
+  overlaid for comparison. `PATH` may be a file, a glob, or a directory matched
+  non-recursively against `--pattern`.
+- A cell is read from the frame's `Lattice` when present; otherwise `--cell`
+  is **required**. There are no fallback boxes.
+- Every tool's docstring has an **"Assumptions / hardcoded defaults"** section
+  listing the approximations it makes. Read it before trusting a number.
+
+## `analysis/` — structure, dynamics, spectra
+
+| Tool | What it does |
+|---|---|
+| `gofr.py` | Radial distribution g(r): every partial g_AB(r) plus the number-weighted total, species auto-detected. Optional cosmetic Lorch-style taper (off by default). |
+| `adf_corner_edge.py` | M–X–M angular distribution split into corner- vs edge-sharing, by how many bridge atoms two vertex atoms share. `--bridge`/`--vertex` are explicit. |
+| `structure_factor.py` | X-ray interference function k·i(k) **two ways**: a direct k-space sum over periodic k-vectors, and a Fourier transform of the partial g(r). Cromer–Mann form factors, Ashcroft or Faber–Ziman normalization. |
+| `xray_pdf.py` | Real-space X-ray PDF G(r)/T(r) **two ways**: rigorous (inverse-FT of k·i(k)) vs the Z-weighted point-atom approximation — the comparison shows the error of the shortcut. |
+| `msd.py` | Per-species mean-squared displacement with minimum-image unwrapping; optional Einstein self-diffusion coefficient over a chosen fit window. |
+| `density_profile.py` | Planar per-species mass density ρ(axis) in g/cm³ plus number density. Orthorhombic cells only (tilted cells are refused, not approximated). |
+| `vdos.py` | Vibrational DOS from the FFT of the position autocorrelation (× freq²), Gaussian-smoothed; total and per-species. `--dt` is in **atomic units**, output in cm⁻¹. |
+| `dos.py` | Electronic DOS from Quantum ESPRESSO `dos.dat`: Gaussian broadening, ensemble mean±std over snapshots, energy shift, VBM/CBM markers. |
+
+### Examples
+
+```bash
+# g(r): compare an ML trajectory against AIMD, all partials
+python analysis/gofr.py --input AIMD=aimd/ --input ML=ml/ --cell 10.08 10.08 10.08
+
+# In-O-In corner vs edge angular distribution
+python analysis/adf_corner_edge.py --input run=traj.xyz --bridge O --vertex In \
+    --cell 10.08 10.08 10.08
+
+# X-ray k*i(k), both methods
+python analysis/structure_factor.py --input amorph='cells/*/*.xyz' \
+    --method both --cell 10.11 10.11 10.11 --kmax 15
+
+# MSD + diffusion coefficient
+python analysis/msd.py --input run=traj.xyz --cell 10.085 10.085 10.085 \
+    --dt 0.001 --fit-range 0.2 2.0
+
+# Electronic DOS: three systems overlaid, 25 meV broadening
+python analysis/dos.py --input with_OO=oo/dos.dat --input crystal=crys/dos.dat \
+    --sigma 0.025 --xlim 5 15
+```
+
+## `ml/` — potential training support
+
+### `ml/convert/` — format conversion
+Two separate paths by design: the **xyz→extxyz** tools feed QE workflows, the
+**LAMMPS** tools handle dump files.
+
+| Tool | What it does |
+|---|---|
+| `xyz2ext.py` | Walks numbered MD subfolders, converts each `nvt.xyz`→`nvt.extxyz`, stamping `config_type` and the cell. Integer species columns are mapped to elements via the LAMMPS data file's `Masses` (closest standard weight, `ase.data`). |
+| `xyz_to_extxyz.py` | Single plain xyz → extxyz, adding a cubic lattice + PBC. |
+| `surface_xyz2extxyz.py` | Slab xyz → extxyz, taking the exact box from a LAMMPS `.data` file. |
+| `lammps_to_xyz.py` | LAMMPS dump → plain xyz. |
+| `surface_lammps2extxyz.py` | LAMMPS dump → extxyz via ASE, preserving velocities. |
+| `xyz2lammps.py` | Single xyz → LAMMPS data file, wrapped into `--cell`. |
+
+A LAMMPS dump stores **integer atom types, not elements**, so the two LAMMPS
+readers require `--elements` giving the element per type in order; each symbol is
+validated against the periodic table:
+
+```bash
+python ml/convert/lammps_to_xyz.py melt.lammpstrj melt.xyz --elements In O
+```
+
+### `ml/dataset/` — dataset curation
+
+| Tool | What it does |
+|---|---|
+| `config_add.py` | Stamp a `config_type` onto every frame. |
+| `config_remove.py` | Drop frames whose `config_type` matches a list. |
+| `count_configs.py` | Count frames per `config_type`. |
+| `config_avg.py` | Mean/stdev energy per `config_type` for every energy key found, total and per-atom. |
+| `train_split.py` | Train/test split guaranteeing ≥1 of each `config_type` in test; supports test-only types. |
+
+### `ml/mace/` — MACE-specific
+
+| Tool | What it does |
+|---|---|
+| `energy_parity.py` | Per-atom predicted-vs-reference energy parity with MAE/RMSE/max in meV/atom. Defaults to `MACE_energy` vs `REF_energy`; any keys work via `--pred-key`/`--ref-key`. |
+| `plot_ace_descriptors.py` | 2D PCA map + per-species embedding-norm scatter for one selector output, with `config_type` overlays. |
+| `plot_descriptors_multi.py` | The same, comparing several selector outputs on a **common** PCA basis (fit on the concatenation), colored by dataset. |
+
+```bash
+python ml/mace/energy_parity.py --input validation.extxyz --ref-label DFT --pred-label MACE
+```
+
+## Provenance
+
+Each tool was packaged from an existing working script and **regression-checked
+against that original** on real data before being committed — converters and
+dataset utilities reproduce their originals byte-for-byte, and the numerical
+tools match to floating-point precision. Where packaging required a genuine
+change (de-hardcoding element maps, refusing tilted cells, removing a
+bin-edge rounding artifact in the k-space sum), it is called out in the tool's
+docstring and in the commit that introduced it.
