@@ -1,4 +1,4 @@
-# mlip-analysis — `lib` branch
+# materials-tools — `lib` branch
 
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
 and for analyzing the atomistic trajectories they produce.
