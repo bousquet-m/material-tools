@@ -20,6 +20,7 @@ Assumptions / hardcoded defaults (all overridable at the CLI):
   - --sigma is the Gaussian smoothing width in cm^-1 (frequency domain).
 """
 import argparse
+import sys
 
 import numpy as np
 from ase.io import iread
@@ -80,8 +81,17 @@ def read_positions(path):
 
 
 def vdos_for_dataset(path, species, dt, sigma, pattern):
-    """Total + per-species smoothed VDOS for one dataset (first file used)."""
+    """Total + per-species smoothed VDOS for one dataset (first file used).
+
+    VDOS needs one continuous trajectory, so only the first matched file is used;
+    extra matches are reported rather than silently dropped.
+    """
     files = collect_files(path, pattern)
+    if len(files) > 1:
+        print(f"  [warn] {path}: {len(files)} files matched; VDOS needs a single "
+              f"continuous trajectory -- using only {files[0].name} and IGNORING "
+              f"{len(files) - 1} other(s). Point --input at one file to silence this.",
+              file=sys.stderr)
     pos, sym = read_positions(files[0])
 
     _, _, freq, af_total, norm_total = autocorrelation_fft(pos, dt)

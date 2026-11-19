@@ -28,11 +28,13 @@ Assumptions / hardcoded defaults (all overridable at the CLI):
 import argparse
 
 import numpy as np
+# numpy>=2 renamed trapz -> trapezoid; stay compatible with both.
+_trapz = getattr(np, "trapezoid", np.trapz)
 from ase.data import atomic_numbers
 from ase.io import iread
 
 from gofr import analyze_dataset, collect_files, detect_species
-from structure_factor import compute_ft
+from structure_factor import _combine_partials, cromer_mann, partial_sk_from_gr
 
 
 def inverse_ft_Gr(r, k, k_ik, lorch=True):
@@ -42,7 +44,7 @@ def inverse_ft_Gr(r, k, k_ik, lorch=True):
     for i, rv in enumerate(r):
         if rv == 0:
             continue
-        G[i] = (2.0 / np.pi) * np.trapz(k_ik * np.sin(k * rv) * window, x=k)
+        G[i] = (2.0 / np.pi) * _trapz(k_ik * np.sin(k * rv) * window, x=k)
     return G
 
 
@@ -87,11 +89,14 @@ def analyze(path, species, cell, pattern, r_max, nbins, sample, kmin, kmax, nk,
     r = g["r"]
     partials = g["partials"]
 
-    # rigorous: k*i(k) (ft) -> inverse FT -> G(r), T(r)
+    # rigorous: k*i(k) from the partials computed ABOVE (no second g(r) pass),
+    # then inverse FT -> G(r), T(r). Same maths as structure_factor.compute_ft.
     k = np.linspace(kmin, kmax, nk)
-    k_ft, kik = compute_ft(path, species, cell, pattern, r_max, nbins, sample, k,
-                           lorch, normalization, cm_set)
-    G_rig = inverse_ft_Gr(r, k_ft, kik, lorch)
+    sk = {pair: partial_sk_from_gr(r, mean, rho0, k, lorch)
+          for pair, (mean, _) in partials.items()}
+    f = {s: cromer_mann(s, k, cm_set) for s in species}
+    kik = k * _combine_partials(sk, species, conc, f, normalization)
+    G_rig = inverse_ft_Gr(r, k, kik, lorch)
     T_rig = G_rig + 4.0 * np.pi * r * rho0
 
     # point-atom Z-weighted approximation

@@ -34,6 +34,26 @@ AMU_G = 1.6605e-24   # grams per amu
 A_CM = 1e-8          # cm per angstrom
 
 
+def box_lengths_orthorhombic(atoms):
+    """Box lengths (Lx,Ly,Lz) for an orthorhombic frame; refuse tilted cells.
+
+    Binning a Cartesian axis and dividing by Lx*Ly*Lz is only valid for an
+    orthorhombic box. A tilted (triclinic) cell would silently give wrong
+    densities, so it is rejected rather than approximated.
+    """
+    cellm = np.array(atoms.get_cell(), dtype=float)
+    off = cellm - np.diag(np.diag(cellm))
+    scale = max(1.0, float(np.abs(cellm).max()))
+    if float(np.abs(off).max()) > 1e-6 * scale:
+        raise SystemExit(
+            "density_profile assumes an ORTHORHOMBIC cell, but this frame's "
+            "Lattice has tilt (off-diagonal) components:\n"
+            f"{cellm}\n"
+            "Binning a Cartesian axis is ill-defined for a triclinic box. "
+            "Re-wrap/transform the trajectory to an orthorhombic cell first.")
+    return atoms.get_cell().lengths()
+
+
 def profile_for_dataset(path, species, cell, axis, bins, rng, sample, pattern):
     """Average per-species count histogram along `axis` over all frames."""
     ax = AXIS[axis]
@@ -45,8 +65,7 @@ def profile_for_dataset(path, species, cell, axis, bins, rng, sample, pattern):
     for f in files:
         for atoms in iread(str(f), index=slice(0, None, sample)):
             if np.any(atoms.get_cell()):
-                cellm = np.array(atoms.get_cell())
-                Lv = cellm.diagonal()
+                Lv = box_lengths_orthorhombic(atoms)
             elif cell is not None:
                 Lv = np.asarray(cell, dtype=float)
             else:

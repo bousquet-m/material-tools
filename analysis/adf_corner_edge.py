@@ -74,7 +74,7 @@ def frame_angles(atoms, bridge, vertex, cutoff):
         a, b = int(i_idx[k]), int(j_idx[k])
         if sym[a] == vertex and sym[b] == bridge:
             vertex_bridges[a].add(b)
-        elif sym[a] == bridge and sym[b] == vertex:
+        if sym[a] == bridge and sym[b] == vertex:
             bridge_vertices[a].append((b, D[k]))
 
     corner, edge = [], []
@@ -200,6 +200,14 @@ def main(argv=None):
     p.add_argument("--save-fig", action="store_true")
     p.add_argument("--no-plot", action="store_true")
     args = p.parse_args(argv)
+
+    if args.bridge == args.vertex:
+        p.error(
+            f"--bridge and --vertex must be different species (got both = "
+            f"{args.bridge!r}). Corner- vs edge-sharing is defined by how many "
+            f"BRIDGE atoms two VERTEX atoms share, which is meaningless when "
+            f"they are the same element. For a plain X-X-X bond-angle "
+            f"distribution use a bond-angle tool instead.")
 
     angle_range = tuple(args.angle_range)
     datasets = {}
