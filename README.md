@@ -1,10 +1,11 @@
 # mlip-analysis
 
 Tools for building and validating machine-learned interatomic potentials (MLIPs)
-and for analyzing the atomistic trajectories they produce.
+and for analyzing the atomistic trajectories produced. 
 
-**This branch (`main`, the default) exposes every tool as a command-line
-program** (argparse). The **`lib`** branch ships the identical tools as
+I amde many of these tools throught the course of my PhD and finally got around to generalizaing them for others to use
+
+I have packaged the tools in two ways. The main branch has every tool in a stand-alone command line progream, while the lib branch ships the some tools as
 importable functions for notebooks and scripts:
 
 ```bash
