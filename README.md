@@ -15,10 +15,9 @@ git checkout lib    # from gofr import run; run({"run": "traj.xyz"}, cell=(10,)*
 The two branches are maintained in parallel — a change to one usually needs the
 same change to the other.
 
-Every tool takes its inputs as arguments — no hardcoded paths, no hardcoded
-elements. Species are read from the structure wherever the file format carries
+Every tool takes its inputs as arguments. Species are read from the structure wherever the file format carries
 them. System-specific one-off scripts and paper-figure generators are
-deliberately **not** in this repo.
+deliberately **not** in this repo. Those can be found on qresp. 
 
 ## Requirements
 
