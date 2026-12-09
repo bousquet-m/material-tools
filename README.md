@@ -26,15 +26,15 @@ Most tools read anything ASE can read (`.xyz`, `.extxyz`, LAMMPS dumps).
 
 ## Conventions
 
-- One script per tool; it computes **and** plots in a single run. `--no-plot`
+- Each tool is a unique script that contains computaion and plotting ; `--no-plot`
   skips the figure, `--save-fig` writes a PNG instead of showing it.
-- Numeric output is a whitespace-delimited **`.dat`** with one `#` header line
-  and numeric columns first, so `np.loadtxt(..., usecols=...)` just works.
+- Numeric output is a whitespace-delimited **`.dat`** with one comment `#` header line
+  and numeric columns first. Using `np.loadtxt(..., usecols=...)` should work.
 - Datasets are given as `--input LABEL=PATH` (repeatable) so several can be
-  overlaid for comparison. `PATH` may be a file, a glob, or a directory matched
+  overlaid for comparison. `PATH`  is generic and may be a file, a glob, or a directory matched
   non-recursively against `--pattern`.
-- A cell is read from the frame's `Lattice` when present; otherwise `--cell`
-  is **required**. There are no fallback boxes.
+- Since i work on materials a unit cell is read from the frame's `Lattice` when present (standard extxyz format); otherwise `--cell`
+  is **required**.
 - Every tool's docstring has an **"Assumptions / hardcoded defaults"** section
   listing the approximations it makes. Read it before trusting a number.
 
@@ -123,8 +123,7 @@ python ml/mace/energy_parity.py --input validation.extxyz --ref-label DFT --pred
 
 Each tool was generalized from an existing working script and **regression-checked
 against that original** on real data from my papers before being committed. Converters and
-dataset utilities reproduce their originals byte-for-byte, and the numerical
-tools match to floating-point precision. Where packaging required a genuine
-change (de-hardcoding element maps, refusing tilted cells, removing a
-bin-edge rounding artifact in the k-space sum), it is noted in the tool's
+dataset utilities reproduce their originals byte-for-byte. Where packaging required a genuine
+change (de-hardcoding elements so other peopel can use them, refusing non standard unit cells, removing a
+bin-edge rounding artifacts), it is noted in the tool's
 documentation. 
